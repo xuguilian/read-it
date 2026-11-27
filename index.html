@@ -540,30 +540,40 @@ function charData(c){
   if(!strokeAll) strokeAll = fetch('strokes.json').then(r => { if(!r.ok) throw 0; return r.json(); }).catch(() => ({}));
   return strokeAll.then(all => all[c] || cdn());
 }
-function openChar(ch){
+function openChar(ch, opt){
+  opt = opt || {};
+  const list = opt.list || [ch];
   const words = ORDER.map(id => ALL[id]).filter(p => p.zh.includes(ch));
   const py = CHARPY[ch] ? [...CHARPY[ch]].join(' / ') : '', jp = CHARJP[ch] ? [...CHARJP[ch]].join(' / ') : '';
   openModal(`<div style="text-align:center">
+    ${opt.trace ? `<h2 style="margin:0 50px 4px">✍️ Trace it</h2><p class="muted" style="margin:0">Draw each stroke with your finger, in order. After 2 misses a hint appears.</p>` : ''}
+    ${list.length > 1 ? `<div class="row" style="justify-content:center;margin-top:8px">${list.map(c => `<button class="btn ${c === ch ? '' : 'ghost'} zhf" data-tracech="${esc(c)}" style="font-size:1.4rem;min-width:56px">${esc(c)}</button>`).join('')}</div>` : ''}
     <div id="writer"></div>
     ${S.py && py ? `<div class="py"><small>Mandarin</small>${pyHtml(py)}</div>` : ''}${S.jp && jp ? `<div class="jp"><small>Cantonese</small>${esc(jp)}</div>` : ''}
     <div class="acts"><button class="btn" data-say="${esc(ch)}" data-lang="m">🔊 Mandarin</button><button class="btn teal" data-say="${esc(ch)}" data-lang="c">🔊 Cantonese</button></div>
     <div class="acts"><button class="btn ghost" id="hwAnim">▶ Watch the strokes</button><button class="btn ghost" id="hwQuiz">✍️ Trace it</button></div>
     <div id="hwMsg" class="muted" style="margin-top:8px"></div>
-    ${words.length ? `<h3 style="text-align:left">Words with ${esc(ch)} (${words.length})</h3><div class="chips">${words.map(p => `<button class="chip zhf" data-word="${esc(p.id)}">${esc(p.zh)} <span class="muted">${esc(p.en)}</span></button>`).join('')}</div>
+    ${opt.trace ? '' : words.length ? `<h3 style="text-align:left">Words with ${esc(ch)} (${words.length})</h3><div class="chips">${words.map(p => `<button class="chip zhf" data-word="${esc(p.id)}">${esc(p.zh)} <span class="muted">${esc(p.en)}</span></button>`).join('')}</div>
       <p class="muted" style="text-align:left">Spotting the same character in different words is the fastest way to learn to read.</p>` : ''}
   </div>`);
-  speak(ch);
+  speak(ch, opt.trace ? 'm' : null);
   let writer = null;
+  const startQuiz = () => { $('#hwMsg').textContent = 'Draw each stroke with your finger, in order.'; writer.quiz({onComplete: () => {
+      const i = list.indexOf(ch);
+      if(i >= 0 && i < list.length - 1){ $('#hwMsg').innerHTML = `<span class="ok">✓ Well done!</span> <button class="btn" id="hwNext">Next: ${esc(list[i + 1])} →</button>`; $('#hwNext').onclick = () => openChar(list[i + 1], opt); }
+      else $('#hwMsg').innerHTML = `<span class="ok">✓ Well done!</span>`;
+    }}); };
   loadHW().then(() => {
     writer = HanziWriter.create('writer', ch, {width:260, height:260, padding:14, showOutline:true, strokeColor:'#1c1b19', radicalColor:'#7a2e1f', outlineColor:'#e5e0d6', strokeAnimationSpeed:0.8, delayBetweenStrokes:300, drawingWidth:30, showHintAfterMisses:2, highlightColor:'#11706b',
       charDataLoader:(c, ok, bad) => { charData(c).then(ok, bad); }});
-    writer.animateCharacter();
+    if(opt.trace) startQuiz(); else writer.animateCharacter();
   }).catch(() => {
     $('#writer').innerHTML = `<div class="zhf" style="font-size:190px;line-height:256px;text-align:center">${esc(ch)}</div>`;
     $('#hwMsg').textContent = 'Stroke animation needs internet the first time.';
   });
   $('#hwAnim').onclick = () => { if(writer){ $('#hwMsg').textContent = ''; writer.animateCharacter(); } };
-  $('#hwQuiz').onclick = () => { if(!writer) return; $('#hwMsg').textContent = 'Draw each stroke with your finger, in order.'; writer.quiz({onComplete: s => { $('#hwMsg').innerHTML = `<span class="ok">✓ Well done!</span>`; }}); };
+  $('#hwQuiz').onclick = () => { if(writer) startQuiz(); };
+  $('#mBody').querySelectorAll('[data-tracech]').forEach(b => b.onclick = () => openChar(b.dataset.tracech, opt));
 }
 $('#mBody').addEventListener('click', e => { const w = e.target.closest('[data-word]'); if(w){ openWord(w.dataset.word); } });
 
@@ -607,7 +617,9 @@ function renderToday(){
     $('#showBtn').onclick = () => { revealed = true; renderToday(); speak(sayText(p.zh)); };
   }else{
     el.innerHTML = top + `<div class="card">${cardHtml(p, {label})}
+      <div class="acts"><button class="btn ghost" id="traceBtn">✍️ Trace this word (optional)</button></div>
       <div class="acts" style="margin-top:18px"><button class="btn big ghost" id="noBtn">Not yet</button><button class="btn big" id="yesBtn">I read it ✓</button></div></div>`;
+    $('#traceBtn').onclick = () => { const l = [...new Set([...p.zh].filter(isHan))]; if(l.length) openChar(l[0], {list:l, trace:true}); };
     $('#yesBtn').onclick = () => { const c = cards[p.id] || {b:-1}; c.b = Math.min(GAP.length - 1, c.b + 1); c.d = dayNo() + GAP[c.b]; cards[p.id] = c; if(cur.k === 'new'){ meta.newN++; store.set('meta', meta); } store.set('cards', cards); markDay(); doneToday++; next(); };
     $('#noBtn').onclick = () => { cards[p.id] = {b:0, d:dayNo() + 1}; if(cur.k === 'new'){ meta.newN++; store.set('meta', meta); } store.set('cards', cards); markDay(); queue.push({id:p.id, k:'rev'}); next(); };
   }
