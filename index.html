@@ -50,6 +50,7 @@
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   .hidden{display:none!important}
+  .nocant [data-lang="c"],.nocant #rCant{display:none!important}
   .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}
   .chk input{width:24px;height:24px;flex:none;margin-top:2px}
   /* sign board */
@@ -433,6 +434,8 @@ function loadVoices(){
   vC = all.filter(isCant).sort((a, b) => vScore(b) - vScore(a));
   const fill = (sel, list, cur) => { $(sel).innerHTML = `<option value="auto">Automatic${list[0] ? ': ' + esc(list[0].name) : ' (none found)'}</option>` + list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''); $(sel).value = list.some(v => v.name === cur) ? cur : 'auto'; };
   fill('#sVoiceM', vM, S.vM); fill('#sVoiceC', vC, S.vC);
+  // No Cantonese voice on this device: hide the Cantonese buttons (they would stay silent)
+  if(all.length) document.body.classList.toggle('nocant', !vC.length);
   const w = [];
   if(all.length && !vM.length) w.push('No Mandarin voice on this device. iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese (China mainland). Windows: Settings → Time & language → Speech → Add voices → Chinese (Simplified).');
   if(all.length && !vC.length) w.push('No Cantonese voice on this device. iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese (Hong Kong). Windows: Settings → Time & language → Speech → Add voices → Chinese (Traditional, Hong Kong SAR). Until then, Cantonese buttons stay quiet.');
