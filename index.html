@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a2e1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Read It">
+<title>Read It</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  /* VOICE: friendly and practical, for a man who already speaks Chinese and wants to read it.
+     IDEA: street signs and shop boards: dark red boards with gold/white characters.
+     PICTURE: the big word on a sign board on every card.
+     COLOUR and TYPE: warm white ground, sign-board red #7a2e1f, gold #e3b341, teal for Cantonese.
+     LAYOUT: one column, big buttons, nothing small. */
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1c1b19;--muted:#5d5a55;--line:#ddd7cc;--board:#7a2e1f;--board2:#5e2216;--gold:#e3b341;--teal:#11706b;--teal-soft:#e0f0ee;--soft:#f6e8e4;--r:16px;
+    --t1:#c8302a;--t2:#d27c00;--t3:#2c8a3c;--t4:#2a5cb3;--t5:#8a8a8a}
+  html{font-size:20px} html.xl{font-size:23px}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5;overflow-x:clip}
+  .zhf{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei","Hiragino Sans GB",sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+  .wrap{max-width:780px;margin:0 auto;padding:0 16px}
+  .top{display:flex;align-items:center;gap:12px;padding:10px 0 6px}
+  .seal{width:44px;height:44px;border-radius:8px;background:var(--board);color:var(--gold);display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+  h1{font-size:1.1rem;margin:0}
+  .sub{color:var(--muted);font-size:.75rem}
+  nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+  nav button{flex:none;border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:999px;font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer;white-space:nowrap;min-height:44px}
+  nav button.active{background:var(--board);border-color:var(--board);color:#fff;font-weight:700}
+  main{padding:16px 0 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+  h2{font-size:1.15rem;margin:0 0 8px}
+  h3{font-size:.95rem;margin:16px 0 6px;color:var(--board)}
+  p{margin:6px 0}
+  .muted{color:var(--muted);font-size:.85rem}
+  label{display:block;font-size:.85rem;font-weight:700;margin:14px 0 4px}
+  input[type=text],input[type=password],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:1rem;background:#fff;color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  .btn{border:0;background:var(--board);color:#fff;padding:12px 18px;border-radius:12px;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer;min-height:48px}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:#fff;color:var(--board);border:2px solid var(--board)}
+  .btn.teal{background:var(--teal)} .btn.ghost.teal{background:#fff;color:var(--teal);border-color:var(--teal)}
+  .btn.big{font-size:1.1rem;padding:16px 24px;min-height:60px}
+  .btn.on{background:#c0392b;color:#fff;border-color:#c0392b}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .hidden{display:none!important}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+  .chk input{width:24px;height:24px;flex:none;margin-top:2px}
+  /* sign board */
+  .board{background:linear-gradient(var(--board),var(--board2));color:#fff;border-radius:14px;padding:18px 12px;margin:8px auto 4px;max-width:560px;box-shadow:0 6px 0 rgba(0,0,0,.12),inset 0 0 0 3px rgba(227,179,65,.55)}
+  .board .zh{font-size:3.4rem;line-height:1.25;font-weight:700;letter-spacing:.06em;word-break:keep-all}
+  .board .ch{font:inherit;background:none;border:0;padding:0;color:inherit;cursor:pointer;letter-spacing:inherit}
+  .kind{display:inline-block;font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--board)}
+  .pcard{text-align:center}
+  .py{font-size:1.4rem;font-weight:600}
+  .jp{font-size:1.2rem;font-weight:600;color:var(--teal)}
+  .jp small,.py small{font-size:.7rem;color:var(--muted);font-weight:700;margin-right:6px}
+  .en{font-size:1.15rem;margin-top:4px}
+  .note{background:var(--teal-soft);border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:.85rem;text-align:left}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .recres{margin-top:10px}
+  .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}
+  .hit{color:var(--teal)} .miss{color:#c0392b;text-decoration:underline}
+  .ok{color:var(--teal);font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .stat{background:#fbfaf7;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:1.5rem}
+  .stat span{font-size:.75rem;color:var(--muted)}
+  .prog{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:10px 0}
+  .prog i{display:block;height:100%;background:var(--board)}
+  /* lists */
+  details.lesson{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+  details.lesson summary{padding:16px 18px;cursor:pointer;font-weight:700;font-size:1.05rem;list-style:none;display:flex;gap:10px}
+  details.lesson summary::after{content:"＋";color:var(--board);margin-left:8px}
+  details.lesson[open] summary::after{content:"－"}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 14px 14px}
+  .tile{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;cursor:pointer;font:inherit;color:inherit;text-align:center;position:relative}
+  .tile .z{font-size:1.6rem;font-weight:700;display:block;line-height:1.3}
+  .tile small{display:block;font-size:.72rem;color:var(--muted)}
+  .tile .dot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--line)}
+  .dot.l{background:var(--t2)!important} .dot.m{background:var(--teal)!important}
+  .hidepy .tile small.p{visibility:hidden}
+  /* game */
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .opts button{min-height:90px;font-size:1.8rem;font-weight:700;border-radius:14px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);font-family:inherit}
+  .opts button.right{border-color:var(--teal);background:var(--teal-soft)}
+  .opts button.wrong{border-color:#c0392b;background:#fdecea}
+  /* reader */
+  .rtext{font-size:1.9rem;line-height:1.2;font-weight:600}
+  .rtext .cell{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;margin:0 1px 10px}
+  .rtext .cell small{font-size:.38em;font-weight:600;line-height:1.25;white-space:nowrap}
+  .rtext .rc{font:inherit;background:none;border:0;padding:0 1px;cursor:pointer;color:inherit;line-height:1.2}
+  .rtext .rc:hover{background:var(--soft);border-radius:4px}
+  .sent{border-top:1px solid var(--line);padding:12px 0}
+  .sent .z{font-size:1.5rem;font-weight:700}
+  .wrow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+  .wrow .t{flex:1}
+  .round{width:50px;height:50px;border-radius:50%;border:2px solid var(--board);background:#fff;color:var(--board);font-size:1.2rem;cursor:pointer;flex:none}
+  /* char modal */
+  #writer{width:260px;height:260px;margin:10px auto;background:linear-gradient(#e8c9c5,#e8c9c5) center/100% 1px no-repeat,linear-gradient(#e8c9c5,#e8c9c5) center/1px 100% no-repeat,#fffdf9;border:2px solid var(--board);border-radius:8px}
+  #modal{position:fixed;inset:0;background:rgba(20,20,20,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 12px 30px}
+  #modal .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:640px;position:relative}
+  #modal .x{position:absolute;right:10px;top:10px;width:48px;height:48px;border-radius:50%;border:0;background:#eee;font-size:1.3rem;cursor:pointer}
+  .err{background:#fdecea;color:#8a1f11;border-radius:12px;padding:12px;margin:10px 0;font-size:.9rem}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:.9rem;max-width:90%}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:1.2rem;cursor:pointer;color:inherit}
+  @media(max-width:560px){.board .zh{font-size:2.7rem}.rtext{font-size:1.6rem}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="seal zhf">读</div>
+      <div style="flex:1"><h1>Read It · 读得懂</h1><div class="sub">You already speak it. Now read it.</div></div>
+    </div>
+    <nav id="nav">
+      <button data-tab="today" class="active">☀️ Today</button>
+      <button data-tab="words">🪧 All words</button>
+      <button data-tab="game">🎯 Game</button>
+      <button data-tab="reader">📩 Read this for me</button>
+      <button data-tab="settings">⚙️ Settings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="tab-today"></section>
+
+  <section id="tab-words" class="hidden">
+    <div class="card"><h2>🪧 All words</h2><p class="muted">Real words from signs, menus, the subway and WeChat. Tap one to see it big and hear it. Orange dot = learning, green dot = you read it well.</p></div>
+    <div id="lessonList"></div>
+    <div class="card">
+      <h2>➕ Add my own word</h2>
+      <p class="muted">Saw something you want to learn? Type or paste it. Only the Chinese is needed; with an AI key, tap “Fill in” for the readings.</p>
+      <label for="ownZh">Chinese</label><input type="text" id="ownZh" placeholder="e.g. 停车场">
+      <label for="ownPy">Pinyin (optional)</label><input type="text" id="ownPy" placeholder="tíng chē chǎng">
+      <label for="ownJp">Cantonese / Jyutping (optional)</label><input type="text" id="ownJp" placeholder="ting4 ce1 coeng4">
+      <label for="ownEn">English (optional)</label><input type="text" id="ownEn" placeholder="parking lot">
+      <div class="row" style="margin-top:12px"><button class="btn" id="ownAdd">Add</button><button class="btn ghost" id="ownAI">✨ Fill in with AI</button></div>
+      <div id="ownMsg"></div>
+    </div>
+  </section>
+
+  <section id="tab-game" class="hidden">
+    <div class="card">
+      <h2>🎯 Find the word</h2>
+      <p>Listen, then tap the word you heard. This trains your eyes to match the sound you know with the characters.</p>
+      <label for="gCat">Words from</label>
+      <select id="gCat"></select>
+      <div class="row" style="margin-top:12px"><button class="btn big" id="gPlay">🔊 Start</button><span id="gScore" class="muted"></span></div>
+      <div class="opts" id="gOpts"></div>
+      <div id="gRes" class="pcard" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="tab-reader" class="hidden">
+    <div class="card">
+      <h2>📩 Read this for me</h2>
+      <p>Paste a WeChat message, a menu, or any Chinese text. Tap a <b>🔊 Read it</b> button to hear it. Tap any character to hear it alone and see how it’s written.</p>
+      <p class="muted">To copy a message in WeChat: press and hold it → Copy. To get text from a sign or menu on iPhone: open the Camera, point at the text, tap the text icon (▤) → Copy. Then paste here.</p>
+      <textarea id="rIn" placeholder="Paste Chinese text here…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="rShow">Show</button>
+        <button class="btn ghost" id="rMand">🔊 Read it (Mandarin)</button>
+        <button class="btn ghost teal" id="rCant">🔊 Read it (Cantonese)</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="rAI">✨ Explain with AI</button>
+        <label class="btn ghost" style="margin:0;display:inline-flex;align-items:center">📷 Photo of a sign<input type="file" id="rPhoto" accept="image/*" class="hidden"></label>
+        <button class="btn ghost" id="rClear">Clear</button>
+      </div>
+    </div>
+    <div id="rOut"></div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>🔊 Sound</h2>
+      <label for="sAudio">Read words in</label>
+      <select id="sAudio"><option value="both">Mandarin, then Cantonese</option><option value="m">Mandarin only</option><option value="c">Cantonese only</option></select>
+      <label for="sRate">Speaking speed: <span id="sRateV"></span></label>
+      <input type="range" id="sRate" min="0.5" max="1.2" step="0.05" style="width:100%;height:36px">
+      <label for="sVoiceM">Mandarin voice</label><select id="sVoiceM"></select>
+      <label for="sVoiceC">Cantonese voice</label><select id="sVoiceC"></select>
+      <div id="voiceWarn"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="sTest">🔊 Test the voices</button></div>
+    </div>
+    <div class="card">
+      <h2>👀 Reading</h2>
+      <label class="chk"><input type="checkbox" id="sPy"> <span>Show pinyin (Mandarin) after I check a word</span></label>
+      <label class="chk"><input type="checkbox" id="sJp"> <span>Show Jyutping (Cantonese) after I check a word</span></label>
+      <label class="chk"><input type="checkbox" id="sBig"> <span>Extra large text</span></label>
+      <label for="sNew">New words per day</label>
+      <select id="sNew"><option value="3">3</option><option value="5">5 (recommended)</option><option value="8">8</option><option value="12">12</option></select>
+      <p class="muted" style="margin-top:12px">About the Cantonese readings: written Chinese follows Mandarin grammar. The Jyutping shows how each character is <i>read</i> in Cantonese. In conversation Cantonese speakers often use other words (在吗 is written, 喺唔喺度 is spoken).</p>
+    </div>
+    <div class="card">
+      <h2>✨ AI helper (optional)</h2>
+      <p class="muted">Everything works without AI, also without internet. AI adds: explaining any text you paste, reading photos of signs, and filling in your own words. In China use <b>DeepSeek</b> (no VPN, a few yuan lasts a long time: <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a>). In the US use <b>Gemini</b> (free: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>). Photos of signs need Gemini.</p>
+      <label for="aiPref">Use first</label>
+      <select id="aiPref"><option value="gemini">Gemini (free, US)</option><option value="deepseek">DeepSeek (works in China)</option></select>
+      <label for="gmKey">Gemini API key</label><input type="password" id="gmKey" placeholder="AIza…">
+      <label for="dsKey">DeepSeek API key</label><input type="password" id="dsKey" placeholder="sk-…">
+      <div class="row" style="margin-top:12px"><button class="btn" id="aiSave">Save &amp; test</button></div>
+      <div id="aiMsg"></div>
+    </div>
+    <div class="card">
+      <h2>💾 Backup</h2>
+      <p class="muted">Your progress is saved on this device only. Make a backup file before changing phones. (AI keys are not included.)</p>
+      <div class="row"><button class="btn" id="bkOut">Make a backup file</button><label class="btn ghost" style="margin:0;display:inline-flex;align-items:center">Restore<input type="file" id="bkIn" accept=".json" class="hidden"></label></div>
+      <h3>Tips</h3>
+      <p class="muted">• iPhone/iPad: open in Safari, tap Share → <b>Add to Home Screen</b>. After the first visit it works without internet.<br>• No Cantonese voice? iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese (Hong Kong). Windows: Settings → Time &amp; language → Speech → Add voices → Chinese (Traditional, Hong Kong SAR).</p>
+      <p class="muted" id="ver"></p>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="hidden"><div class="box"><button class="x" id="mClose" aria-label="Close">✕</button><div id="mBody"></div></div></div>
+
+<script>
+{
+/* ================= DATA: [Chinese, pinyin, Jyutping, English, note] ================= */
+const CATS = [
+ {id:'sign', t:'🪧 Signs & warnings', k:'Sign', items:[
+  ['出口','chū kǒu','ceot1 hau2','Exit','口 = mouth / opening.'],
+  ['入口','rù kǒu','jap6 hau2','Entrance','入 looks like a person walking in.'],
+  ['推','tuī','teoi1','Push (on doors)',''],
+  ['拉','lā','laai1','Pull (on doors)','Both have 扌, the “hand” part on the left.'],
+  ['男','nán','naam4','Men','田 field + 力 strength.'],
+  ['女','nǚ','neoi5','Women',''],
+  ['洗手间','xǐ shǒu jiān','sai2 sau2 gaan1','Restroom',''],
+  ['厕所','cè suǒ','ci3 so2','Toilet',''],
+  ['小心','xiǎo xīn','siu2 sam1','Careful!',''],
+  ['小心地滑','xiǎo xīn dì huá','siu2 sam1 dei6 waat6','Caution: slippery floor',''],
+  ['小心台阶','xiǎo xīn tái jiē','siu2 sam1 toi4 gaai1','Mind the step',''],
+  ['危险','wēi xiǎn','ngai4 him2','Danger',''],
+  ['禁止','jìn zhǐ','gam3 zi2','Forbidden / Do not','Learn this one well: it starts many warning signs.'],
+  ['禁止吸烟','jìn zhǐ xī yān','gam3 zi2 kap1 jin1','No smoking',''],
+  ['禁止停车','jìn zhǐ tíng chē','gam3 zi2 ting4 ce1','No parking',''],
+  ['禁止入内','jìn zhǐ rù nèi','gam3 zi2 jap6 noi6','No entry',''],
+  ['请勿拍照','qǐng wù pāi zhào','cing2 mat6 paak3 ziu3','No photos, please','请勿 = “please don’t”, a polite 禁止.'],
+  ['请勿触摸','qǐng wù chù mō','cing2 mat6 zuk1 mo2','Please do not touch',''],
+  ['安全出口','ān quán chū kǒu','on1 cyun4 ceot1 hau2','Emergency exit','Usually a green sign.'],
+  ['营业中','yíng yè zhōng','jing4 jip6 zung1','Open (for business)',''],
+  ['暂停服务','zàn tíng fú wù','zaam6 ting4 fuk6 mou6','Out of service',''],
+  ['维修中','wéi xiū zhōng','wai4 sau1 zung1','Under repair',''],
+  ['电梯','diàn tī','din6 tai1','Elevator','电 = electric, 梯 = ladder.'],
+  ['楼梯','lóu tī','lau4 tai1','Stairs',''],
+  ['停车场','tíng chē chǎng','ting4 ce1 coeng4','Parking lot',''],
+  ['请排队','qǐng pái duì','cing2 paai4 deoi2','Please line up',''],
+  ['免费','miǎn fèi','min5 fai3','Free (no charge)',''],
+  ['收费','shōu fèi','sau1 fai3','There is a charge','']
+ ]},
+ {id:'transit', t:'🚇 Subway & bus', k:'Subway & bus', items:[
+  ['地铁','dì tiě','dei6 tit3','Subway, metro','Literally “ground iron”.'],
+  ['地铁站','dì tiě zhàn','dei6 tit3 zaam6','Subway station',''],
+  ['公交车','gōng jiāo chē','gung1 gaau1 ce1','Bus (mainland word)','In Cantonese you would say 巴士 baa1 si2.'],
+  ['公交站','gōng jiāo zhàn','gung1 gaau1 zaam6','Bus stop',''],
+  ['1号线','yī hào xiàn','jat1 hou6 sin3','Line 1','号线 = line number. 2号线 = Line 2.'],
+  ['换乘','huàn chéng','wun6 sing4','Transfer (change lines)',''],
+  ['开往','kāi wǎng','hoi1 wong5','Bound for','开往机场 = going to the airport.'],
+  ['方向','fāng xiàng','fong1 hoeng3','Direction',''],
+  ['下一站','xià yí zhàn','haa6 jat1 zaam6','Next stop',''],
+  ['终点站','zhōng diǎn zhàn','zung1 dim2 zaam6','Last stop',''],
+  ['进站','jìn zhàn','zeon3 zaam6','Enter the station',''],
+  ['出站','chū zhàn','ceot1 zaam6','Exit the station',''],
+  ['上车','shàng chē','soeng5 ce1','Get on',''],
+  ['下车','xià chē','haa6 ce1','Get off',''],
+  ['售票处','shòu piào chù','sau6 piu3 cyu3','Ticket office',''],
+  ['扫码','sǎo mǎ','sou3 maa5','Scan the QR code','You pay for buses and subways by scanning.'],
+  ['爱心专座','ài xīn zhuān zuò','oi3 sam1 zyun1 zo6','Priority seat',''],
+  ['火车站','huǒ chē zhàn','fo2 ce1 zaam6','Train station',''],
+  ['机场','jī chǎng','gei1 coeng4','Airport',''],
+  ['出租车','chū zū chē','ceot1 zou1 ce1','Taxi (mainland word)','Cantonese: 的士 dik1 si2.'],
+  ['东 西 南 北','dōng xī nán běi','dung1 sai1 naam4 bak1','East, West, South, North','Station exits are often named by direction or letter: A口, B口.']
+ ]},
+ {id:'menu', t:'🍜 Menus & food', k:'Menu', items:[
+  ['菜单','cài dān','coi3 daan1','Menu',''],
+  ['米饭','mǐ fàn','mai5 faan6','Steamed rice',''],
+  ['面','miàn','min6','Noodles',''],
+  ['粥','zhōu','zuk1','Congee',''],
+  ['饺子','jiǎo zi','gaau2 zi2','Dumplings',''],
+  ['包子','bāo zi','baau1 zi2','Steamed buns',''],
+  ['小笼包','xiǎo lóng bāo','siu2 lung4 baau1','Soup dumplings',''],
+  ['炒饭','chǎo fàn','caau2 faan6','Fried rice',''],
+  ['牛肉面','niú ròu miàn','ngau4 juk6 min6','Beef noodle soup',''],
+  ['鸡','jī','gai1','Chicken','鸡肉 = chicken meat.'],
+  ['牛肉','niú ròu','ngau4 juk6','Beef',''],
+  ['猪肉','zhū ròu','zyu1 juk6','Pork',''],
+  ['鱼','yú','jyu4','Fish',''],
+  ['虾','xiā','haa1','Shrimp',''],
+  ['豆腐','dòu fu','dau6 fu6','Tofu',''],
+  ['青菜','qīng cài','ceng1 coi3','Green vegetables',''],
+  ['汤','tāng','tong1','Soup',''],
+  ['炒','chǎo','caau2','Stir-fried','火 fire on the left: cooking words often have 火.'],
+  ['蒸','zhēng','zing1','Steamed',''],
+  ['烤','kǎo','haau1','Roasted / grilled','Also 火 on the left.'],
+  ['辣','là','laat6','Spicy','Look for 🌶 next to it on menus.'],
+  ['甜','tián','tim4','Sweet',''],
+  ['宫保鸡丁','gōng bǎo jī dīng','gung1 bou2 gai1 ding1','Kung Pao chicken',''],
+  ['麻婆豆腐','má pó dòu fu','maa4 po4 dau6 fu6','Mapo tofu',''],
+  ['茶','chá','caa4','Tea',''],
+  ['啤酒','pí jiǔ','be1 zau2','Beer',''],
+  ['饮料','yǐn liào','jam2 liu6','Drinks',''],
+  ['套餐','tào cān','tou3 caan1','Set meal',''],
+  ['大 / 中 / 小','dà / zhōng / xiǎo','daai6 / zung1 / siu2','Large / medium / small',''],
+  ['外卖','wài mài','ngoi6 maai6','Takeout / delivery',''],
+  ['买单','mǎi dān','maai5 daan1','The bill, please','']
+ ]},
+ {id:'shop', t:'🏪 Shops & money', k:'Shop', items:[
+  ['超市','chāo shì','ciu1 si5','Supermarket',''],
+  ['药店','yào diàn','joek6 dim3','Pharmacy','店 = shop. Look for it at the end of shop names.'],
+  ['医院','yī yuàn','ji1 jyun2','Hospital',''],
+  ['银行','yín háng','ngan4 hong4','Bank',''],
+  ['饭店','fàn diàn','faan6 dim3','Restaurant (also: hotel)',''],
+  ['酒店','jiǔ diàn','zau2 dim3','Hotel',''],
+  ['便利店','biàn lì diàn','bin6 lei6 dim3','Convenience store',''],
+  ['加油站','jiā yóu zhàn','gaa1 jau4 zaam6','Gas station',''],
+  ['营业时间','yíng yè shí jiān','jing4 jip6 si4 gaan3','Business hours',''],
+  ['打折','dǎ zhé','daa2 zit3','On sale / discount',''],
+  ['八折','bā zhé','baat3 zit3','20% off','Careful: 八折 means you pay 80%. 五折 = half price.'],
+  ['特价','tè jià','dak6 gaa3','Special price',''],
+  ['买一送一','mǎi yī sòng yī','maai5 jat1 sung3 jat1','Buy one, get one free',''],
+  ['价格','jià gé','gaa3 gaak3','Price',''],
+  ['元','yuán','jyun4','Yuan (on price tags)','People say 块 kuài, but signs write 元 or ¥.'],
+  ['现金','xiàn jīn','jin6 gam1','Cash',''],
+  ['微信支付','wēi xìn zhī fù','mei4 seon3 zi1 fu6','WeChat Pay',''],
+  ['支付宝','zhī fù bǎo','zi1 fu6 bou2','Alipay','']
+ ]},
+ {id:'wechat', t:'💬 WeChat messages', k:'WeChat', items:[
+  ['在吗？','zài ma?','zoi6 maa3?','Are you there?',''],
+  ['好的','hǎo de','hou2 dik1','OK',''],
+  ['收到','shōu dào','sau1 dou3','Got it',''],
+  ['谢谢','xiè xie','ze6 ze6','Thank you',''],
+  ['没问题','méi wèn tí','mut6 man6 tai4','No problem',''],
+  ['等一下','děng yí xià','dang2 jat1 haa5','Wait a moment',''],
+  ['马上','mǎ shàng','maa5 soeng6','Right away',''],
+  ['我到了','wǒ dào le','ngo5 dou3 liu5','I’m here / I’ve arrived',''],
+  ['几点？','jǐ diǎn?','gei2 dim2?','What time?',''],
+  ['在哪里？','zài nǎ lǐ?','zoi6 naa5 leoi5?','Where?',''],
+  ['明天见','míng tiān jiàn','ming4 tin1 gin3','See you tomorrow',''],
+  ['吃饭了吗？','chī fàn le ma?','hek3 faan6 liu5 maa3?','Have you eaten?',''],
+  ['哈哈','hā hā','haa1 haa1','Haha',''],
+  ['早上好','zǎo shang hǎo','zou2 soeng6 hou2','Good morning',''],
+  ['晚安','wǎn ān','maan5 on1','Good night',''],
+  ['辛苦了','xīn kǔ le','san1 fu2 liu5','Thanks for your hard work',''],
+  ['保重','bǎo zhòng','bou2 zung6','Take care',''],
+  ['想你','xiǎng nǐ','soeng2 nei5','Miss you',''],
+  ['生日快乐','shēng rì kuài lè','saang1 jat6 faai3 lok6','Happy birthday',''],
+  ['新年快乐','xīn nián kuài lè','san1 nin4 faai3 lok6','Happy New Year',''],
+  ['恭喜发财','gōng xǐ fā cái','gung1 hei2 faat3 coi4','Wishing you prosperity',''],
+  ['红包','hóng bāo','hung4 baau1','Red envelope (money gift)',''],
+  ['转账','zhuǎn zhàng','zyun2 zoeng3','Money transfer','Check carefully before you accept or send!'],
+  ['语音','yǔ yīn','jyu5 jam1','Voice message',''],
+  ['视频','shì pín','si6 pan4','Video (call)','']
+ ]},
+ {id:'time', t:'🔢 Numbers, dates & time', k:'Numbers & time', items:[
+  ['一 二 三 四 五','yī èr sān sì wǔ','jat1 ji6 saam1 sei3 ng5','1 2 3 4 5',''],
+  ['六 七 八 九 十','liù qī bā jiǔ shí','luk6 cat1 baat3 gau2 sap6','6 7 8 9 10',''],
+  ['百 千 万','bǎi qiān wàn','baak3 cin1 maan6','hundred, thousand, ten thousand','5万 = 50,000.'],
+  ['年 月 日','nián yuè rì','nin4 jyut6 jat6','year, month, day','Dates are written big to small: 2027年3月8日.'],
+  ['星期','xīng qī','sing1 kei4','week','星期一 = Monday … 星期日 = Sunday.'],
+  ['今天','jīn tiān','gam1 tin1','today',''],
+  ['明天','míng tiān','ming4 tin1','tomorrow',''],
+  ['昨天','zuó tiān','zok6 tin1','yesterday',''],
+  ['上午','shàng wǔ','soeng6 ng5','morning (a.m.)',''],
+  ['下午','xià wǔ','haa6 ng5','afternoon (p.m.)',''],
+  ['点','diǎn','dim2','o’clock','3点 = 3 o’clock.'],
+  ['分钟','fēn zhōng','fan1 zung1','minute(s)','']
+ ]}
+];
+
+/* ================= STORAGE ================= */
+const K = 'readit_';
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(K + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(K + k, JSON.stringify(v)); }catch(e){} }
+};
+const S = Object.assign({rate:0.85, audio:'both', vM:'auto', vC:'auto', py:false, jp:false, big:false, perDay:5, pref:'gemini', dsKey:'', gmKey:'', gmModel:''}, store.get('settings', {}));
+const saveS = () => store.set('settings', S);
+let cards = store.get('cards', {});
+let own = store.get('own', []);
+let meta = Object.assign({days:[], newDay:0, newN:0}, store.get('meta', {}));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayNo = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+const isHan = c => /[㐀-鿿]/.test(c);
+
+let ALL = {}, ORDER = [], CHARPY = {}, CHARJP = {};
+function allCats(){ return own.length ? CATS.concat([{id:'own', t:'⭐ My words', k:'My word', items:[]}]) : CATS; }
+function buildIndex(){
+  ALL = {}; ORDER = []; CHARPY = {}; CHARJP = {};
+  CATS.forEach(C => C.items.forEach((it, i) => { const p = {id:C.id + i, zh:it[0], py:it[1], jp:it[2], en:it[3], note:it[4] || '', cat:C.id, kind:C.k}; ALL[p.id] = p; ORDER.push(p.id); }));
+  own.forEach(o => { ALL[o.id] = Object.assign({note:'', cat:'own', kind:'My word'}, o); ORDER.push(o.id); });
+  // per-character readings, learned from the words (used by the reader and character pages)
+  const strip = s => String(s || '').split(/\s+/).map(t => t.replace(/[?？!！,.，。]/g, '')).filter(t => t && t !== '/');
+  Object.values(ALL).forEach(p => {
+    const chars = [...p.zh].filter(c => !/[\s/，。？！、,.?!]/.test(c));
+    const pys = strip(p.py), jps = strip(p.jp);
+    chars.forEach((c, i) => {
+      if(!isHan(c)) return;
+      if(pys.length === chars.length){ (CHARPY[c] = CHARPY[c] || new Set()).add(pys[i].toLowerCase()); }
+      if(jps.length === chars.length){ (CHARJP[c] = CHARJP[c] || new Set()).add(jps[i]); }
+    });
+  });
+}
+
+/* ================= PINYIN ================= */
+const TM = {1:'āēīōūǖ', 2:'áéíóúǘ', 3:'ǎěǐǒǔǚ', 4:'àèìòùǜ'};
+function toneOf(s){ s = s.toLowerCase(); for(const n of [1,2,3,4]) if([...s].some(c => TM[n].includes(c))) return n; return /[a-zü]/.test(s) ? 5 : 0; }
+function pyHtml(py){ return String(py || '').split(/(\s+)/).map(t => { if(/^\s+$/.test(t)) return ' '; const n = toneOf(t); return n ? `<span class="t${n}">${esc(t)}</span>` : esc(t); }).join(''); }
+const sayText = zh => String(zh).replace(/\s*\/\s*/g, '，').replace(/ (?=[㐀-鿿])/g, '，');
+
+/* ================= SPEECH ================= */
+let vM = [], vC = [];
+const isCant = v => /zh[-_]HK|yue|Cantonese|粤|粵/i.test(v.lang + ' ' + v.name);
+const isMand = v => /^(zh|cmn)/i.test(v.lang) && !isCant(v) && !/TW/i.test(v.lang);
+function vScore(v){ let s = 0; const n = v.name; if(/natural|neural|online/i.test(n)) s += 100; if(/premium/i.test(n)) s += 90; if(/enhanced/i.test(n)) s += 70; if(/zh[-_]CN/i.test(v.lang)) s += 10; return s; }
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  const all = speechSynthesis.getVoices();
+  vM = all.filter(isMand).sort((a, b) => vScore(b) - vScore(a));
+  vC = all.filter(isCant).sort((a, b) => vScore(b) - vScore(a));
+  const fill = (sel, list, cur) => { $(sel).innerHTML = `<option value="auto">Automatic${list[0] ? ': ' + esc(list[0].name) : ' (none found)'}</option>` + list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''); $(sel).value = list.some(v => v.name === cur) ? cur : 'auto'; };
+  fill('#sVoiceM', vM, S.vM); fill('#sVoiceC', vC, S.vC);
+  const w = [];
+  if(all.length && !vM.length) w.push('No Mandarin voice on this device. iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese (China mainland). Windows: Settings → Time & language → Speech → Add voices → Chinese (Simplified).');
+  if(all.length && !vC.length) w.push('No Cantonese voice on this device. iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese (Hong Kong). Windows: Settings → Time & language → Speech → Add voices → Chinese (Traditional, Hong Kong SAR). Until then, Cantonese buttons stay quiet.');
+  $('#voiceWarn').innerHTML = w.map(x => `<div class="err">${esc(x)}</div>`).join('');
+}
+function pickVoice(lang){ const list = lang === 'c' ? vC : vM, want = lang === 'c' ? S.vC : S.vM; return list.find(v => v.name === want) || list[0] || null; }
+let speakToken = 0;
+function speakOne(text, lang, rate, done){
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice(lang);
+  if(v){ u.voice = v; u.lang = v.lang; } else u.lang = lang === 'c' ? 'zh-HK' : 'zh-CN';
+  u.rate = rate || S.rate;
+  let fired = false; const fin = () => { if(!fired){ fired = true; done && done(); } };
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, 2500 + text.length * 700);   // safety: some phones never fire onend
+}
+// lang: 'm', 'c', or 'both'
+function speak(text, lang, rate){
+  if(!('speechSynthesis' in window) || !text) return;
+  const my = ++speakToken;
+  speechSynthesis.cancel();
+  lang = lang || S.audio;
+  const seq = lang === 'both' ? ['m', 'c'] : [lang];
+  const go = i => { if(i >= seq.length || my !== speakToken) return; if(seq[i] === 'c' && !vC.length && lang === 'both') return; speakOne(text, seq[i], rate, () => setTimeout(() => go(i + 1), 350)); };
+  setTimeout(() => { try{ speechSynthesis.resume(); }catch(e){} go(0); }, 60);
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+/* ================= CARD ================= */
+function readingsHtml(p){
+  return (S.py && p.py ? `<div class="py"><small>Mandarin</small>${pyHtml(p.py)}</div>` : '') + (S.jp && p.jp ? `<div class="jp"><small>Cantonese</small>${esc(p.jp)}</div>` : '');
+}
+function boardHtml(zh){ return `<div class="board zhf"><div class="zh">${[...zh].map(c => isHan(c) ? `<button class="ch" data-char="${esc(c)}">${esc(c)}</button>` : esc(c)).join('')}</div></div>`; }
+function cardHtml(p, opts){
+  opts = opts || {};
+  return `<div class="pcard" data-id="${esc(p.id)}">${opts.label || ''}${boardHtml(p.zh)}
+    ${opts.hide ? '' : `${readingsHtml(p)}<div class="en">${esc(p.en || '')}</div>${p.note ? `<div class="note">💡 ${esc(p.note)}</div>` : ''}
+    <div class="acts"><button class="btn" data-sayid="${esc(p.id)}" data-lang="m">🔊 Mandarin</button><button class="btn teal" data-sayid="${esc(p.id)}" data-lang="c">🔊 Cantonese</button>
+      ${SR ? '<button class="btn ghost" data-check="1">✔ Check my reading</button>' : ''}</div><div class="recres"></div>`}</div>`;
+}
+function lcsMarks(target, said){
+  const t = [...target].filter(isHan), s = [...said].filter(isHan), n = t.length, m = s.length;
+  const dp = Array.from({length:n + 1}, () => new Array(m + 1).fill(0));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--) dp[i][j] = t[i] === s[j] ? dp[i+1][j+1] + 1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const hit = new Array(n).fill(false); let i = 0, j = 0;
+  while(i < n && j < m){ if(t[i] === s[j]){ hit[i] = true; i++; j++; } else if(dp[i+1][j] >= dp[i][j+1]) i++; else j++; }
+  return {pct: n ? dp[0][0] / n : 0, html: t.map((c, k) => `<span class="${hit[k] ? 'hit' : 'miss'}">${esc(c)}</span>`).join('')};
+}
+let srOn = null;
+function checkMe(btn){
+  const box = btn.closest('.pcard'), p = ALL[box.dataset.id], res = box.querySelector('.recres');
+  if(srOn){ try{ srOn.stop(); }catch(e){} return; }
+  speechSynthesis && speechSynthesis.cancel();
+  const r = new SR(); srOn = r; r.lang = S.audio === 'c' ? 'zh-HK' : 'zh-CN'; r.interimResults = false;
+  btn.classList.add('on'); btn.textContent = '■ Listening… read it now';
+  let heard = '';
+  r.onresult = e => { heard = e.results[0][0].transcript; };
+  r.onerror = e => { res.innerHTML = `<div class="err">${e.error === 'not-allowed' ? 'The microphone is blocked. Allow it and try again.' : e.error === 'network' ? 'Speech checking can’t reach its service here. Just read it out loud and tap 🔊 to compare.' : 'I didn’t catch that. Try again.'}</div>`; };
+  r.onend = () => {
+    srOn = null; btn.classList.remove('on'); btn.textContent = '✔ Check my reading';
+    if(!heard) return;
+    const sc = lcsMarks(p.zh, heard), pct = Math.round(sc.pct * 100);
+    res.innerHTML = `<p class="zhf" style="font-size:2rem;margin:4px 0;font-weight:700">${sc.html}</p>` + (sc.pct >= 0.75 ? `<p class="ok">✓ You read it! 读对了！</p>` : `<p class="muted">I heard: <span class="zhf">${esc(heard)}</span>. The red characters didn’t match.</p>`);
+  };
+  try{ r.start(); }catch(e){ srOn = null; btn.classList.remove('on'); btn.textContent = '✔ Check my reading'; }
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const s = t.closest('[data-sayid]'); if(s){ const p = ALL[s.dataset.sayid]; if(p) speak(sayText(p.zh), s.dataset.lang || null); return; }
+  const s2 = t.closest('[data-say]'); if(s2){ speak(s2.dataset.say, s2.dataset.lang || null); return; }
+  const c = t.closest('[data-check]'); if(c){ checkMe(c); return; }
+  const ch = t.closest('[data-char]'); if(ch){ openChar(ch.dataset.char); return; }
+  const g = t.closest('[data-goto]'); if(g){ e.preventDefault(); showTab(g.dataset.goto); }
+});
+
+/* ================= MODAL & CHARACTER PAGE ================= */
+function openModal(html){ $('#mBody').innerHTML = html; $('#modal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#mBody').innerHTML = ''; document.body.style.overflow = ''; }
+$('#mClose').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
+function openWord(id){ const p = ALL[id]; if(!p) return; openModal(`<p class="muted" style="margin:0 50px 0 0">${esc(p.kind)}</p>` + cardHtml(p)); speak(sayText(p.zh)); }
+
+const WEB = /^https?:$/.test(location.protocol);
+const HW_SRC = WEB ? 'hanzi-writer.min.js' : 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js';
+let hwLoad = null, strokeAll = null;
+function loadHW(){
+  if(window.HanziWriter) return Promise.resolve();
+  if(hwLoad) return hwLoad;
+  hwLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = HW_SRC; s.onload = res; s.onerror = () => { hwLoad = null; rej(); }; document.head.appendChild(s); });
+  return hwLoad;
+}
+function charData(c){
+  const cdn = () => fetch('https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/' + encodeURIComponent(c) + '.json').then(r => { if(!r.ok) throw 0; return r.json(); });
+  if(!WEB) return cdn();
+  if(!strokeAll) strokeAll = fetch('strokes.json').then(r => { if(!r.ok) throw 0; return r.json(); }).catch(() => ({}));
+  return strokeAll.then(all => all[c] || cdn());
+}
+function openChar(ch){
+  const words = ORDER.map(id => ALL[id]).filter(p => p.zh.includes(ch));
+  const py = CHARPY[ch] ? [...CHARPY[ch]].join(' / ') : '', jp = CHARJP[ch] ? [...CHARJP[ch]].join(' / ') : '';
+  openModal(`<div style="text-align:center">
+    <div id="writer"></div>
+    ${S.py && py ? `<div class="py"><small>Mandarin</small>${pyHtml(py)}</div>` : ''}${S.jp && jp ? `<div class="jp"><small>Cantonese</small>${esc(jp)}</div>` : ''}
+    <div class="acts"><button class="btn" data-say="${esc(ch)}" data-lang="m">🔊 Mandarin</button><button class="btn teal" data-say="${esc(ch)}" data-lang="c">🔊 Cantonese</button></div>
+    <div class="acts"><button class="btn ghost" id="hwAnim">▶ Watch the strokes</button><button class="btn ghost" id="hwQuiz">✍️ Trace it</button></div>
+    <div id="hwMsg" class="muted" style="margin-top:8px"></div>
+    ${words.length ? `<h3 style="text-align:left">Words with ${esc(ch)} (${words.length})</h3><div class="chips">${words.map(p => `<button class="chip zhf" data-word="${esc(p.id)}">${esc(p.zh)} <span class="muted">${esc(p.en)}</span></button>`).join('')}</div>
+      <p class="muted" style="text-align:left">Spotting the same character in different words is the fastest way to learn to read.</p>` : ''}
+  </div>`);
+  speak(ch);
+  let writer = null;
+  loadHW().then(() => {
+    writer = HanziWriter.create('writer', ch, {width:260, height:260, padding:14, showOutline:true, strokeColor:'#1c1b19', radicalColor:'#7a2e1f', outlineColor:'#e5e0d6', strokeAnimationSpeed:0.8, delayBetweenStrokes:300, drawingWidth:30, showHintAfterMisses:2, highlightColor:'#11706b',
+      charDataLoader:(c, ok, bad) => { charData(c).then(ok, bad); }});
+    writer.animateCharacter();
+  }).catch(() => {
+    $('#writer').innerHTML = `<div class="zhf" style="font-size:190px;line-height:256px;text-align:center">${esc(ch)}</div>`;
+    $('#hwMsg').textContent = 'Stroke animation needs internet the first time.';
+  });
+  $('#hwAnim').onclick = () => { if(writer){ $('#hwMsg').textContent = ''; writer.animateCharacter(); } };
+  $('#hwQuiz').onclick = () => { if(!writer) return; $('#hwMsg').textContent = 'Draw each stroke with your finger, in order.'; writer.quiz({onComplete: s => { $('#hwMsg').innerHTML = `<span class="ok">✓ Well done!</span>`; }}); };
+}
+$('#mBody').addEventListener('click', e => { const w = e.target.closest('[data-word]'); if(w){ openWord(w.dataset.word); } });
+
+/* ================= TODAY ================= */
+const GAP = [1, 2, 4, 8, 16, 35, 70];
+let queue = [], cur = null, revealed = false, doneToday = 0;
+function markDay(){ const d = dayNo(); if(!meta.days.includes(d)){ meta.days.push(d); meta.days = meta.days.slice(-400); store.set('meta', meta); } }
+function streak(){ const set = new Set(meta.days); let d = dayNo(), n = 0; if(!set.has(d)) d--; while(set.has(d)){ n++; d--; } return n; }
+// Mix the categories so new words come from all parts of life, not one list at a time.
+function newOrder(){ const lists = CATS.map(C => C.items.map((_, i) => C.id + i)); const out = []; for(let i = 0; out.length < ORDER.length && i < 60; i++) lists.forEach(l => { if(l[i]) out.push(l[i]); }); return own.map(o => o.id).concat(out); }
+function buildQueue(extra){
+  const today = dayNo();
+  if(meta.newDay !== today){ meta.newDay = today; meta.newN = 0; store.set('meta', meta); }
+  const due = ORDER.filter(id => cards[id] && cards[id].d <= today).sort((a, b) => cards[a].d - cards[b].d).slice(0, 20).map(id => ({id, k:'rev'}));
+  const want = extra ? 5 : Math.max(0, S.perDay - meta.newN);
+  const fresh = newOrder().filter(id => ALL[id] && !cards[id]).slice(0, want).map(id => ({id, k:'new'}));
+  queue = fresh.concat(due);
+}
+function renderToday(){
+  const el = $('#tab-today');
+  const known = ORDER.filter(id => cards[id]).length, strong = ORDER.filter(id => cards[id] && cards[id].b >= 3).length;
+  const top = `<div class="card"><div class="stats">
+      <div class="stat"><b>${streak()}${streak() >= 3 ? ' 🔥' : ''}</b><span>days in a row</span></div>
+      <div class="stat"><b>${known}</b><span>words started</span></div>
+      <div class="stat"><b>${strong}</b><span>read well</span></div></div>
+      <div class="prog"><i style="width:${Math.round(100 * known / Math.max(1, ORDER.length))}%"></i></div>
+      <p class="muted" style="margin:0">${known} of ${ORDER.length} words</p></div>`;
+  if(!cur){
+    el.innerHTML = top + `<div class="card pcard"><div style="font-size:3rem">🎉</div><h2>Done for today!</h2>
+      <p>${doneToday ? `You read ${doneToday} word${doneToday > 1 ? 's' : ''}. ` : ''}Out and about, look for the words you learned on real signs.</p>
+      <div class="acts"><button class="btn" id="moreBtn">5 more words</button><button class="btn ghost" data-goto="game">🎯 Play the game</button></div></div>`;
+    $('#moreBtn').onclick = () => { buildQueue(true); next(); };
+    return;
+  }
+  const p = ALL[cur.id], left = queue.length + 1;
+  const label = `<span class="kind">${cur.k === 'new' ? 'New' : 'Review'} · ${esc(p.kind)} · ${left} left</span>`;
+  if(!revealed){
+    el.innerHTML = top + `<div class="card">${cardHtml(p, {label, hide:true})}
+      <p class="muted" style="text-align:center">Can you read it? Say it out loud${cur.k === 'new' ? ', or guess from where you’d see it' : ''}.</p>
+      <div class="acts"><button class="btn big" id="showBtn">Check</button></div></div>`;
+    $('#showBtn').onclick = () => { revealed = true; renderToday(); speak(sayText(p.zh)); };
+  }else{
+    el.innerHTML = top + `<div class="card">${cardHtml(p, {label})}
+      <div class="acts" style="margin-top:18px"><button class="btn big ghost" id="noBtn">Not yet</button><button class="btn big" id="yesBtn">I read it ✓</button></div></div>`;
+    $('#yesBtn').onclick = () => { const c = cards[p.id] || {b:-1}; c.b = Math.min(GAP.length - 1, c.b + 1); c.d = dayNo() + GAP[c.b]; cards[p.id] = c; if(cur.k === 'new'){ meta.newN++; store.set('meta', meta); } store.set('cards', cards); markDay(); doneToday++; next(); };
+    $('#noBtn').onclick = () => { cards[p.id] = {b:0, d:dayNo() + 1}; if(cur.k === 'new'){ meta.newN++; store.set('meta', meta); } store.set('cards', cards); markDay(); queue.push({id:p.id, k:'rev'}); next(); };
+  }
+}
+function next(){ cur = queue.shift() || null; revealed = false; renderToday(); window.scrollTo(0, 0); }
+
+/* ================= ALL WORDS ================= */
+function dotCls(id){ const c = cards[id]; return c ? (c.b >= 3 ? ' m' : ' l') : ''; }
+function renderWords(){
+  const openNow = [...document.querySelectorAll('details.lesson[open]')].map(d => d.dataset.c);
+  $('#lessonList').innerHTML = allCats().map(C => {
+    const ids = C.id === 'own' ? own.map(o => o.id) : C.items.map((_, i) => C.id + i);
+    return `<details class="lesson" data-c="${C.id}" ${openNow.includes(C.id) ? 'open' : ''}><summary>${esc(C.t)} <span class="muted" style="margin-left:auto">${ids.length}</span></summary><div class="tiles">` +
+      ids.map(id => { const p = ALL[id]; return `<button class="tile" data-open="${esc(id)}"><span class="dot${dotCls(id)}"></span><span class="z zhf">${esc(p.zh)}</span><small>${esc(p.en || '')}</small>${C.id === 'own' ? `<small style="color:#c0392b" data-del="${esc(id)}">✕ remove</small>` : ''}</button>`; }).join('') + '</div></details>';
+  }).join('');
+}
+$('#lessonList').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if(d){ e.stopPropagation(); own = own.filter(o => o.id !== d.dataset.del); delete cards[d.dataset.del]; store.set('own', own); store.set('cards', cards); buildIndex(); renderWords(); return; }
+  const t = e.target.closest('[data-open]'); if(t) openWord(t.dataset.open);
+});
+function addOwn(w){
+  if(!w.zh) return false;
+  if(Object.values(ALL).some(p => p.zh === w.zh)) return 'have';
+  own.push({id:'own' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), zh:w.zh, py:w.py || '', jp:w.jp || '', en:w.en || ''});
+  store.set('own', own); buildIndex(); return true;
+}
+$('#ownAdd').addEventListener('click', () => {
+  const r = addOwn({zh:$('#ownZh').value.trim(), py:$('#ownPy').value.trim(), jp:$('#ownJp').value.trim(), en:$('#ownEn').value.trim()});
+  if(!r){ $('#ownMsg').innerHTML = '<div class="err">Type the Chinese first.</div>'; return; }
+  if(r === 'have'){ $('#ownMsg').innerHTML = '<p class="muted">That word is already in the app.</p>'; return; }
+  $('#ownZh').value = $('#ownPy').value = $('#ownJp').value = $('#ownEn').value = '';
+  $('#ownMsg').innerHTML = '<p class="ok">✓ Added to ⭐ My words. It will come up in ☀️ Today.</p>'; renderWords();
+});
+const WORD_JSON = '{"zh": string (simplified Chinese), "py": string (pinyin with tone marks, one syllable per space), "jp": string (Cantonese Jyutping with tone numbers, one syllable per space), "en": string (short English meaning)}';
+$('#ownAI').addEventListener('click', async () => {
+  const zh = $('#ownZh').value.trim(); if(!zh){ $('#ownMsg').innerHTML = '<div class="err">Type the Chinese first.</div>'; return; }
+  $('#ownMsg').innerHTML = '<p class="muted">Thinking…</p>';
+  try{
+    const r = await askAI(`Give the readings and meaning of a Chinese word or phrase. Respond ONLY with JSON: ${WORD_JSON}`, [{role:'user', content:zh}]);
+    $('#ownPy').value = r.py || ''; $('#ownJp').value = r.jp || ''; $('#ownEn').value = r.en || '';
+    $('#ownMsg').innerHTML = '<p class="ok">✓ Filled in. Check it, then tap Add.</p>';
+  }catch(e){ $('#ownMsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+});
+
+/* ================= GAME ================= */
+let game = null, gRight = 0, gTotal = 0;
+function fillGameCats(){
+  $('#gCat').innerHTML = `<option value="learned">Words I have started (${ORDER.filter(id => cards[id]).length})</option><option value="all">All words</option>` + allCats().map(C => `<option value="${C.id}">${esc(C.t)}</option>`).join('');
+  if(ORDER.filter(id => cards[id]).length < 4) $('#gCat').value = 'all';
+}
+function gamePool(){
+  const v = $('#gCat').value;
+  let ids = v === 'learned' ? ORDER.filter(id => cards[id]) : v === 'all' ? ORDER.slice() : ORDER.filter(id => ALL[id].cat === v);
+  return ids.length >= 4 ? ids : ORDER.slice();
+}
+function newRound(){
+  const pool = gamePool(), pick = pool[Math.floor(Math.random() * pool.length)];
+  const others = pool.filter(id => id !== pick && ALL[id].zh !== ALL[pick].zh).sort(() => Math.random() - .5).slice(0, 3);
+  game = {ans:pick, opts:[pick].concat(others).sort(() => Math.random() - .5), done:false};
+  $('#gOpts').innerHTML = game.opts.map(id => `<button class="zhf" data-g="${esc(id)}">${esc(ALL[id].zh)}</button>`).join('');
+  $('#gRes').innerHTML = '';
+}
+$('#gPlay').addEventListener('click', () => {
+  if(!game || game.done) newRound();
+  speak(sayText(ALL[game.ans].zh));
+  $('#gPlay').textContent = '🔊 Hear it again';
+});
+$('#gCat').addEventListener('change', () => { game = null; $('#gOpts').innerHTML = ''; $('#gRes').innerHTML = ''; $('#gPlay').textContent = '🔊 Start'; });
+$('#gOpts').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if(!b || !game || game.done) return;
+  game.done = true; gTotal++;
+  const ok = b.dataset.g === game.ans; if(ok) gRight++;
+  $('#gOpts').querySelectorAll('button').forEach(x => { if(x.dataset.g === game.ans) x.classList.add('right'); else if(x === b) x.classList.add('wrong'); });
+  const p = ALL[game.ans];
+  $('#gRes').innerHTML = `<p class="${ok ? 'ok' : ''}">${ok ? '✓ Right!' : 'Not this time. The green one is right:'}</p>${readingsHtml(p)}<div class="en">${esc(p.en)}</div>`;
+  $('#gScore').textContent = `${gRight} of ${gTotal} right`;
+  $('#gPlay').textContent = '🔊 Next word';
+});
+
+/* ================= READER ================= */
+function rubyChar(c){
+  const py = CHARPY[c] ? [...CHARPY[c]][0] : '', jp = CHARJP[c] ? [...CHARJP[c]][0] : '';
+  return `<span class="cell">${S.py ? `<small class="t${toneOf(py)}">${esc(py) || '&nbsp;'}</small>` : ''}${S.jp ? `<small style="color:var(--teal)">${esc(jp) || '&nbsp;'}</small>` : ''}<button class="rc" data-char="${esc(c)}">${esc(c)}</button></span>`;
+}
+function showText(){
+  const t = $('#rIn').value.trim(); if(!t){ $('#rOut').innerHTML = ''; return; }
+  const known = [...t].filter(isHan), k = known.filter(c => CHARPY[c] || CHARJP[c]).length;
+  $('#rOut').innerHTML = `<div class="card"><div class="rtext zhf">${[...t].map(c => c === '\n' ? '<br>' : isHan(c) ? rubyChar(c) : esc(c)).join('')}</div>
+    <p class="muted">${known.length ? `You have met ${k} of these ${known.length} characters in the app${(S.py || S.jp) ? ' (they show their readings)' : ''}. ` : ''}Tap any character to hear it.${(S.gmKey || S.dsKey) ? ' Tap ✨ Explain with AI for the meaning.' : ''}</p></div>`;
+}
+$('#rShow').addEventListener('click', showText);
+$('#rMand').addEventListener('click', () => { const t = $('#rIn').value.trim(); if(t){ showText(); speak(t, 'm'); } });
+$('#rCant').addEventListener('click', () => { const t = $('#rIn').value.trim(); if(t){ showText(); if(!vC.length) toast('No Cantonese voice on this device yet: see ⚙️ Settings.'); speak(t, 'c'); } });
+$('#rClear').addEventListener('click', () => { $('#rIn').value = ''; $('#rOut').innerHTML = ''; speechSynthesis && speechSynthesis.cancel(); });
+const EXPLAIN = `You help an older American-born Chinese man who speaks Mandarin and Cantonese fluently but cannot read Chinese characters. Explain the Chinese text he gives you. Respond ONLY with JSON:
+{"lines": [{"zh": string (one sentence or line of the text, unchanged), "py": string (pinyin with tone marks, one syllable per space), "jp": string (Cantonese Jyutping, one syllable per space), "en": string (natural English translation)}],
+ "summary": string (one short English sentence: what the text is, e.g. "A message from a friend inviting you to dinner on Saturday"),
+ "words": [${WORD_JSON}] (up to 8 useful words from the text worth learning to read)}
+Keep the text in simplified characters as given.`;
+function renderExplain(r){
+  const lines = (r.lines || []).map(l => `<div class="sent"><div class="z zhf">${esc(l.zh)}</div>${S.py ? `<div class="py" style="font-size:1.05rem">${pyHtml(l.py)}</div>` : ''}${S.jp ? `<div class="jp" style="font-size:1rem">${esc(l.jp)}</div>` : ''}<div>${esc(l.en)}</div>
+    <div class="row" style="margin-top:6px"><button class="btn ghost" data-say="${esc(l.zh)}" data-lang="m">🔊 Mandarin</button><button class="btn ghost teal" data-say="${esc(l.zh)}" data-lang="c">🔊 Cantonese</button></div></div>`).join('');
+  const words = (r.words || []).filter(w => w && w.zh).map(w => `<div class="wrow"><div class="t"><span class="zhf" style="font-size:1.4rem;font-weight:700">${esc(w.zh)}</span> ${pyHtml(w.py)} <span style="color:var(--teal)">${esc(w.jp)}</span><br><span class="muted">${esc(w.en)}</span></div><button class="btn ghost" data-learn='${esc(JSON.stringify(w))}'>＋ Learn</button></div>`).join('');
+  $('#rOut').insertAdjacentHTML('beforeend', `<div class="card">${r.summary ? `<p><b>${esc(r.summary)}</b></p>` : ''}${lines}${words ? `<h3>Words worth learning</h3>${words}` : ''}</div>`);
+}
+$('#rOut').addEventListener('click', e => {
+  const b = e.target.closest('[data-learn]'); if(!b) return;
+  try{ const r = addOwn(JSON.parse(b.dataset.learn)); b.textContent = r === 'have' ? 'Already in the app' : '✓ Added'; b.disabled = true; }catch(err){}
+});
+$('#rAI').addEventListener('click', async () => {
+  const t = $('#rIn').value.trim(); if(!t){ toast('Paste some Chinese text first.'); return; }
+  showText();
+  const wait = document.createElement('p'); wait.className = 'muted'; wait.textContent = 'Asking the AI…'; $('#rOut').appendChild(wait);
+  try{ const r = await askAI(EXPLAIN, [{role:'user', content:t}]); wait.remove(); renderExplain(r); }
+  catch(e){ wait.remove(); $('#rOut').insertAdjacentHTML('beforeend', `<div class="err">${esc(e.message)}</div>`); }
+});
+$('#rPhoto').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  if(!S.gmKey){ $('#rOut').innerHTML = `<div class="err">Reading photos needs a Gemini key (⚙️ Settings). On an iPhone you can also use the Camera’s text button (▤) to copy the text, then paste it above.</div>`; return; }
+  $('#rOut').innerHTML = '<p class="muted">Reading the photo…</p>';
+  try{
+    const b64 = await shrinkImage(f);
+    const r = await gemini(EXPLAIN + '\nThe text is in the attached photo (a sign, menu, notice or screen). First read all the Chinese text in it, then explain it.', [{role:'user', content:'Read and explain the Chinese in this photo.', image:b64}]);
+    $('#rIn').value = (r.lines || []).map(l => l.zh).join('\n');
+    showText(); renderExplain(r);
+  }catch(err){ $('#rOut').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+});
+function shrinkImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85).split(',')[1]); };
+    img.onerror = () => rej(new Error('That photo could not be opened.')); img.src = url;
+  });
+}
+
+/* ================= AI ================= */
+function parseJSON(t){ try{ return JSON.parse(t); }catch(e){ const m = String(t).match(/\{[\s\S]*\}/); if(m){ try{ return JSON.parse(m[0]); }catch(e2){} } throw new Error('The AI’s answer could not be read. Please try again.'); } }
+async function deepseek(system, msgs){
+  let res;
+  try{ res = await fetch('https://api.deepseek.com/chat/completions', {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + S.dsKey}, body:JSON.stringify({model:'deepseek-chat', messages:[{role:'system', content:system}].concat(msgs.map(m => ({role:m.role, content:m.content}))), temperature:0.3, response_format:{type:'json_object'}})}); }
+  catch(e){ throw new Error('DeepSeek could not be reached. Check the internet connection.'); }
+  const d = await res.json().catch(() => ({}));
+  if(!res.ok){
+    if(res.status === 401) throw new Error('The DeepSeek key doesn’t work. Check it in ⚙️ Settings.');
+    if(res.status === 402) throw new Error('The DeepSeek account has no balance left. Top it up at platform.deepseek.com.');
+    throw new Error('DeepSeek: ' + (d.error?.message || res.statusText));
+  }
+  return parseJSON(d.choices?.[0]?.message?.content || '');
+}
+async function gmModels(){
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers:{'x-goog-api-key':S.gmKey}});
+  const d = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(d.error?.message || 'Gemini key test failed');
+  const list = (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /^gemini/.test(n) && !/(image|tts|audio|live|embed|robotics|computer|thinking|learnlm)/i.test(n));
+  const sc = n => { let s = parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]) * 10; if(/flash-lite/.test(n)) s += 150; else if(/flash/.test(n)) s += 100; if(/preview|exp/.test(n)) s -= 60; return s; };
+  return list.sort((a, b) => sc(b) - sc(a));
+}
+async function gemini(system, msgs){
+  if(!S.gmKey) throw new Error('No Gemini key yet (⚙️ Settings).');
+  if(!S.gmModel){ const l = await gmModels(); if(!l.length) throw new Error('No Gemini model found for this key.'); S.gmModel = l[0]; saveS(); }
+  const contents = msgs.map(m => ({role:m.role === 'assistant' ? 'model' : 'user', parts:(m.image ? [{inlineData:{mimeType:'image/jpeg', data:m.image}}] : []).concat([{text:m.content}])}));
+  const body = {systemInstruction:{parts:[{text:system}]}, contents, generationConfig:{responseMimeType:'application/json', temperature:0.3}};
+  if(/2\.5-flash(?!-lite)/.test(S.gmModel)) body.generationConfig.thinkingConfig = {thinkingBudget:0};
+  let res;
+  try{ res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(S.gmModel)}:generateContent`, {method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':S.gmKey}, body:JSON.stringify(body)}); }
+  catch(e){ throw new Error('Google could not be reached. (In mainland China Gemini needs a VPN; use DeepSeek.)'); }
+  const d = await res.json().catch(() => ({}));
+  if(!res.ok){
+    if(res.status === 404){ S.gmModel = ''; saveS(); }
+    if(res.status === 429) throw new Error('Gemini’s free limit is used up for now. Wait a minute and try again.');
+    if(res.status === 400 && /API key/i.test(d.error?.message || '')) throw new Error('The Gemini key doesn’t work. Check it in ⚙️ Settings.');
+    throw new Error('Gemini: ' + (d.error?.message || res.statusText));
+  }
+  return parseJSON((d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''));
+}
+async function askAI(system, msgs){
+  const order = (S.pref === 'gemini' ? ['gemini', 'deepseek'] : ['deepseek', 'gemini']).filter(p => p === 'gemini' ? S.gmKey : S.dsKey);
+  if(!order.length) throw new Error('This needs an AI key. Add one in ⚙️ Settings. (Everything else works without it.)');
+  let last;
+  for(const p of order){ try{ return await (p === 'gemini' ? gemini(system, msgs) : deepseek(system, msgs)); }catch(e){ last = e; } }
+  throw last;
+}
+
+/* ================= SETTINGS ================= */
+function applyLook(){ document.documentElement.classList.toggle('xl', !!S.big); }
+const rateWord = r => Number(r).toFixed(2) + (r < 0.7 ? ' (slow)' : r < 0.95 ? ' (a bit slow)' : ' (normal)');
+function fillSettings(){
+  $('#sAudio').value = S.audio; $('#sRate').value = S.rate; $('#sRateV').textContent = rateWord(S.rate);
+  $('#sPy').checked = S.py; $('#sJp').checked = S.jp; $('#sBig').checked = S.big; $('#sNew').value = String(S.perDay);
+  $('#aiPref').value = S.pref; $('#gmKey').value = S.gmKey; $('#dsKey').value = S.dsKey;
+}
+$('#sAudio').addEventListener('change', () => { S.audio = $('#sAudio').value; saveS(); });
+$('#sRate').addEventListener('input', () => { S.rate = parseFloat($('#sRate').value); $('#sRateV').textContent = rateWord(S.rate); saveS(); });
+$('#sVoiceM').addEventListener('change', () => { S.vM = $('#sVoiceM').value; saveS(); speak('你好，欢迎', 'm'); });
+$('#sVoiceC').addEventListener('change', () => { S.vC = $('#sVoiceC').value; saveS(); speak('你好，欢迎', 'c'); });
+['sPy','sJp','sBig'].forEach(id => $('#' + id).addEventListener('change', () => { S.py = $('#sPy').checked; S.jp = $('#sJp').checked; S.big = $('#sBig').checked; saveS(); applyLook(); }));
+$('#sNew').addEventListener('change', () => { S.perDay = +$('#sNew').value; saveS(); });
+$('#sTest').addEventListener('click', () => speak('你好，欢迎', 'both'));
+$('#aiSave').addEventListener('click', async () => {
+  S.pref = $('#aiPref').value;
+  const gm = $('#gmKey').value.trim(), ds = $('#dsKey').value.trim();
+  if(gm !== S.gmKey) S.gmModel = '';
+  S.gmKey = gm; S.dsKey = ds; saveS();
+  const out = $('#aiMsg'); out.innerHTML = '<p class="muted">Testing…</p>';
+  const lines = [];
+  for(const p of ['gemini', 'deepseek']){
+    if(!(p === 'gemini' ? gm : ds)) continue;
+    try{ await (p === 'gemini' ? gemini : deepseek)('Reply ONLY with JSON: {"ok": true}', [{role:'user', content:'test'}]); lines.push(`<p class="ok">✓ ${p === 'gemini' ? 'Gemini (' + esc(S.gmModel) + ')' : 'DeepSeek'} works.</p>`); }
+    catch(e){ lines.push(`<div class="err">✗ ${p === 'gemini' ? 'Gemini' : 'DeepSeek'}: ${esc(e.message)}</div>`); }
+  }
+  out.innerHTML = lines.join('') || '<p class="muted">Saved (no key entered).</p>';
+});
+$('#bkOut').addEventListener('click', () => {
+  const s2 = Object.assign({}, S); delete s2.dsKey; delete s2.gmKey;
+  const blob = new Blob([JSON.stringify({app:'read-it', v:1, settings:s2, cards, own, meta}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); const d = new Date();
+  a.download = `read-it-backup-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`; a.click();
+});
+$('#bkIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text()); if(d.app !== 'read-it') throw new Error();
+    if(d.settings) Object.assign(S, d.settings, {dsKey:S.dsKey, gmKey:S.gmKey});
+    cards = d.cards || cards; own = d.own || own; meta = Object.assign(meta, d.meta || {});
+    saveS(); store.set('cards', cards); store.set('own', own); store.set('meta', meta);
+    buildIndex(); fillSettings(); applyLook(); buildQueue(false); next(); toast('✓ Backup restored');
+  }catch(err){ toast('That file is not a Read It backup.'); }
+  e.target.value = '';
+});
+
+/* ================= TABS & START ================= */
+function showTab(name){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
+  if(name === 'words') renderWords();
+  if(name === 'game') fillGameCats();
+  if(name === 'today' && !cur){ buildQueue(false); next(); }
+  window.scrollTo(0, 0);
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if(b) showTab(b.dataset.tab); });
+
+buildIndex(); applyLook(); fillSettings(); renderWords(); fillGameCats();
+loadVoices(); if('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadVoices;
+buildQueue(false); next();
+$('#ver').textContent = 'Version 1.0';
+if('serviceWorker' in navigator && WEB){
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('#ver').textContent = 'Version 1.0 · saved for offline use (AI features need internet)'; }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
