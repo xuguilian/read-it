@@ -166,6 +166,12 @@
   <section id="tab-reader" class="hidden">
     <div class="card">
       <h2>📩 Read this for me</h2>
+      <div class="row" style="margin:6px 0 12px">
+        <label class="btn big" style="margin:0;display:inline-flex;align-items:center">📷 Take a picture<input type="file" id="rCam" accept="image/*" capture="environment" class="hidden"></label>
+        <label class="btn big ghost" style="margin:0;display:inline-flex;align-items:center">🖼 From my photos<input type="file" id="rPhoto" accept="image/*" class="hidden"></label>
+      </div>
+      <p class="muted">Point the camera at a sign, menu or notice. The app reads the Chinese out loud and tells you what it means. (Needs internet and a Gemini key in ⚙️ Settings.)</p>
+      <h3>Or paste text</h3>
       <p>Paste a WeChat message, a menu, or any Chinese text. Tap a <b>🔊 Read it</b> button to hear it. Tap any character to hear it alone and see how it’s written.</p>
       <p class="muted">To copy a message in WeChat: press and hold it → Copy. To get text from a sign or menu on iPhone: open the Camera, point at the text, tap the text icon (▤) → Copy. Then paste here.</p>
       <textarea id="rIn" placeholder="Paste Chinese text here…"></textarea>
@@ -176,7 +182,6 @@
       </div>
       <div class="row" style="margin-top:10px">
         <button class="btn ghost" id="rAI">✨ Explain with AI</button>
-        <label class="btn ghost" style="margin:0;display:inline-flex;align-items:center">📷 Photo of a sign<input type="file" id="rPhoto" accept="image/*" class="hidden"></label>
         <button class="btn ghost" id="rClear">Clear</button>
       </div>
     </div>
@@ -720,17 +725,23 @@ $('#rAI').addEventListener('click', async () => {
   try{ const r = await askAI(EXPLAIN, [{role:'user', content:t}]); wait.remove(); renderExplain(r); }
   catch(e){ wait.remove(); $('#rOut').insertAdjacentHTML('beforeend', `<div class="err">${esc(e.message)}</div>`); }
 });
-$('#rPhoto').addEventListener('change', async e => {
+async function readPhoto(e){
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
-  if(!S.gmKey){ $('#rOut').innerHTML = `<div class="err">Reading photos needs a Gemini key (⚙️ Settings). On an iPhone you can also use the Camera’s text button (▤) to copy the text, then paste it above.</div>`; return; }
+  if(!S.gmKey){ $('#rOut').innerHTML = `<div class="err">Reading pictures needs a free Gemini key: ask your family to add one in ⚙️ Settings. Meanwhile, on an iPhone: open the Camera, point at the text, tap the text button (▤), Copy, then paste it below.</div>`; return; }
   $('#rOut').innerHTML = '<p class="muted">Reading the photo…</p>';
   try{
     const b64 = await shrinkImage(f);
     const r = await gemini(EXPLAIN + '\nThe text is in the attached photo (a sign, menu, notice or screen). First read all the Chinese text in it, then explain it.', [{role:'user', content:'Read and explain the Chinese in this photo.', image:b64}]);
-    $('#rIn').value = (r.lines || []).map(l => l.zh).join('\n');
+    const text = (r.lines || []).map(l => l.zh).join('\n');
+    if(!text.trim()){ $('#rOut').innerHTML = '<div class="err">I couldn’t find Chinese text in that picture. Try again a little closer, with the words straight and in good light.</div>'; return; }
+    $('#rIn').value = text;
     showText(); renderExplain(r);
+    speak(text.replace(/\n/g, '。'));
+    $('#rOut').scrollIntoView({behavior:'smooth', block:'start'});
   }catch(err){ $('#rOut').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
-});
+}
+$('#rPhoto').addEventListener('change', readPhoto);
+$('#rCam').addEventListener('change', readPhoto);
 function shrinkImage(file){
   return new Promise((res, rej) => {
     const img = new Image(); const url = URL.createObjectURL(file);
